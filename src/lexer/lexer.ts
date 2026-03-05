@@ -1,5 +1,3 @@
-// the lexer has a Lexer class which returns a array of Token
-
 import { KEYWORDS } from "./token";
 import type { Token, TokenKind } from "./token";
 
@@ -71,6 +69,11 @@ export class Lexer {
         return n >= 48 && n <= 57;
     }
 
+    private isNumericWithUnderscore(c: string): boolean {
+        const n = c.charCodeAt(0);
+        return (n >= 48 && n <= 57) || c === "_"; // 0-9 or underscore
+    }
+
     private isQuote(c: string): [boolean, string | null] {
         if (c == "'" || c == '"') return [true, c];
 
@@ -100,11 +103,12 @@ export class Lexer {
                 while (i < this.src.length) {
                   const c = this.charAt(i);
 
-                  if (this.isNumber(c)) {
+                  // Accept digits and underscores
+                  if (this.isNumericWithUnderscore(c)) {
                     parts.push(c);
                     i++;
                     continue;
-                  } else if (!sawDot && c === "." && this.isNumber(this.charAt(i + 1))) {
+                  } else if (!sawDot && c === "." && this.isNumericWithUnderscore(this.charAt(i + 1))) {
                     sawDot = true;
                     parts.push(c);
                     i++;
@@ -115,11 +119,13 @@ export class Lexer {
                 }
 
                 const _buf = parts.join("");
+                const _bufClean = _buf.replace(/_/g, ""); // Remove underscores before parsing
                 let _bufLiteral: number | null = null;
+
                 if (sawDot) {
-                    _bufLiteral = parseFloat(_buf);
+                    _bufLiteral = parseFloat(_bufClean);
                 } else {
-                    _bufLiteral = parseInt(_buf, 10);
+                    _bufLiteral = parseInt(_bufClean, 10);
                 }
 
                 out.push({
@@ -179,9 +185,9 @@ export class Lexer {
                     if (c === "\\") {
                         const n = this.charAt(i + 1);
                         switch (n) {
-                        case "n":  parts.push("\\n");  break;
-                        case "t":  parts.push("\\t");  break;
-                        case '"':  parts.push('\\"');  break;
+                        case "n": parts.push("\\n"); break;
+                        case "t": parts.push("\\t"); break;
+                        case '"':  parts.push('\\"'); break;
                         case "\\": parts.push("\\\\"); break;
                         default:   parts.push("\\" + n); break;
                         }
@@ -310,7 +316,7 @@ export class Lexer {
                 } else {
                     out.push({
                         kind: "SLASH",
-                        lexeme: "/",
+                        lexeme: "...",
                     });
                     continue;
                 }
@@ -372,6 +378,7 @@ export class Lexer {
             if (ch === ":") out.push({kind: "COLON", lexeme: ":"});
 
             if (ch === "|") out.push({kind: "OR", lexeme: "|"});
+
             if (ch === "&") out.push({kind: "AND", lexeme: "&"});
 
 
